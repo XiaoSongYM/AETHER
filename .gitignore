@@ -6,3 +6,4 @@ data/AE/
 data/embeddings/
 *.tif.aux.xml
 data/downstream/ld_luc_points.geojson
+AETHER_Docu.pdf

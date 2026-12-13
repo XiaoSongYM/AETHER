@@ -1,5 +1,6 @@
 # AETHER: AlphaEarth–POI Enriched Representation Learning
 
+[English](README.md) | [中文](README.zh-CN.md)
 
 AETHER is a lightweight multimodal alignment framework that aligns **AlphaEarth (AE) embeddings** with **POI-derived urban semantics** through contrastive learning.
 The aligned representations support both **urban downstream tasks** and **natural language–conditioned spatial retrieval**.
