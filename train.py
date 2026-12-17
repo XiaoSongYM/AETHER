@@ -19,7 +19,6 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from omegaconf import OmegaConf
-from sklearn.utils.multiclass import type_of_target
 from sympy import false, true
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader, TensorDataset
@@ -66,7 +65,6 @@ def info_nce(a, b, scale, target):
     return 0.5 * F.cross_entropy((a @ b.t()) * scale, target) + 0.5 * F.cross_entropy((b @ a.t()) * scale, target)
 
 def get_and_see(target, ex: bool = false) -> None:
-    """This function should only be loaded when reading code!!!"""
     print(target)
     if ex:
         exit()
