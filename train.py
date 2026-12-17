@@ -1,5 +1,5 @@
 """
-AETHER pretraining: align pooled AlphaEarth windows around POIs with POI text embeddings.
+AETHER 预训练: align pooled AlphaEarth windows around POIs with POI text embeddings.
 
 python train.py --cfg configs/pretrain_london.yaml [key=value ...]
 
@@ -19,6 +19,8 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from omegaconf import OmegaConf
+from sklearn.utils.multiclass import type_of_target
+from sympy import false, true
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader, TensorDataset
 from tqdm.auto import tqdm
@@ -50,6 +52,9 @@ def cached(cache_dir, kind, key, compute):
 
 
 def set_seed(seed: int) -> None:
+    # 依据传入的种子数字给 random numpy(np) pytorch(torch) gpu_devices 设置随机种子
+    # 深度学习本身会用到不同的随机数算法
+    # 统一设置 Python、NumPy、PyTorch(CPU) 及所有 GPU 的随机种子，确保实验结果完全可复现
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -60,14 +65,32 @@ def info_nce(a, b, scale, target):
     """Symmetric InfoNCE between two batches of normalized embeddings."""
     return 0.5 * F.cross_entropy((a @ b.t()) * scale, target) + 0.5 * F.cross_entropy((b @ a.t()) * scale, target)
 
+def get_and_see(target, ex: bool = false) -> None:
+    print(target)
+    if ex:
+        exit()
 
 def main():
+    # p 是 ArgumentParser 类的实例对象，用于定义、解析和管理命令行参数
+    # 参数对象初始化，选取文件开头注释作为 -h --help 输出
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+
+    # 定义必填的 --cfg 参数，以及接收任意数量 key=value 覆盖项的位置参数列表 （配置）
     p.add_argument("--cfg", required=True)
     p.add_argument("overrides", nargs="*", help="key=value overrides, e.g. model.lambda=0.0 model.ae_type=AEProjLinear")
+
+    # 读取命令行参数
     args = p.parse_args()
+    # OmegaConf 负责加载多源配置、执行深度合并覆盖、提供点号访问，并最终解析变量还原为原生字典
+    # 按照深度合并多个配置对象，遇到冲突时右侧（后传入）的值会覆盖左侧的值，列表则直接整体替换
+    # 读取 args 中传入的 config.yaml 文件中的设置
+    # OmegaConf.from_dotlist 将 ["a.b=1", "c=2"] 格式的字符串列表解析并转换为嵌套的层级配置对象
     cfg = OmegaConf.merge(OmegaConf.load(args.cfg), OmegaConf.from_dotlist(args.overrides))
+    # 将 OmegaConf 配置对象转换为原生 Python 字典 (hp) 子级字典层级展示
+    # resolf=true 替换字符插入值，自动带入变量值而非原文保存
     hp = OmegaConf.to_container(cfg, resolve=True)
+
+    # 设置种子
     set_seed(int(cfg.train.seed))
 
     m = cfg.model
